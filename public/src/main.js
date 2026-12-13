@@ -9,7 +9,7 @@ scene.background = new THREE.Color(0x070809);
 scene.fog = new THREE.FogExp2(0x070809, 0.038);
 
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 70);
-camera.position.set(0, 1.65, 8.1);
+camera.position.set(0, 1.65, 22.5);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
 renderer.setSize(innerWidth, innerHeight);
@@ -39,59 +39,55 @@ const addBox = (x,y,z,w,h,d,material, cast=true) => {
   return mesh;
 };
 
-// Main abandoned house shell
-addBox(0,-.18,0,24,.35,20,floorMat,false);
-addBox(0,3.05,-10,24,6,.35,wallMat);
-addBox(-12,3.05,0,.35,6,20,wallMat);
-addBox(12,3.05,0,.35,6,20,wallMat);
-addBox(-8,3.05,10,8,6,.35,wallMat);
-addBox(8,3.05,10,8,6,.35,wallMat);
-addBox(0,5.9,0,24,.25,20,mat(0x191918),false);
-
-// Dividing walls with broad gaps to make rooms and passages
-
-// Door frames and battered doors
-function doorway(x,z,rot=0, open=false) {
-  const g = new THREE.Group();
-  const door = new THREE.Mesh(new THREE.BoxGeometry(1.5,2.8,.14), darkWood);
-  door.position.y=1.4; door.castShadow=true; door.receiveShadow=true; g.add(door);
-  const handle = new THREE.Mesh(new THREE.SphereGeometry(.055,10,8), metalMat);
-  handle.position.set(.55,1.25,.1); g.add(handle);
-  g.position.set(x,0,z); g.rotation.y=rot; world.add(g);
-  return {g,door};
+// Large abandoned mansion: 5 x 5 connected room grid, single floor.
+const obstacles=[];
+const wallThickness=.38;
+function wallBox(x,z,w,d,material=wallMat){
+  addBox(x,3,z,w,6,d,material);
+  obstacles.push([x,z,w,d]);
 }
-const doors = [
-  doorway(-5.8, -5, Math.PI/2),
-  doorway(5.8, -5, Math.PI/2),
-  doorway(-5.8, 5, Math.PI/2),
-  doorway(5.8, 5, Math.PI/2)
-];
-
-// Exterior exit door with a clear frame
-const exitDoor = doorway(0,9.78,0);
-exitDoor.g.scale.set(1.3,1.05,1);
-addBox(-1.15,1.5,9.82,.22,3,.3,wallMat);
-addBox(1.15,1.5,9.82,.22,3,.3,wallMat);
-addBox(0,3.05,9.82,2.5,.22,.3,wallMat);
-
-// House details: skirting, beams, broken boards and furniture silhouettes
-for (const z of [-9.72,9.72]) addBox(0,.12,z,23.4,.22,.12,darkWood,false);
-for (const x of [-11.72,11.72]) addBox(x,.12,0,.12,.22,19.4,darkWood,false);
-for (let i=0;i<8;i++) {
-  const x=-9.5+i*2.7;
-  addBox(x,5.72,0,.09,.16,19, darkWood,false);
+addBox(0,-.18,0,60,.35,52,floorMat,false);
+addBox(0,5.9,0,60,.25,52,mat(0x151515),false);
+// Perimeter
+wallBox(0,-26,60,.45); wallBox(0,26,60,.45);
+wallBox(-30,0,.45,52); wallBox(30,0,.45,52);
+// Grid partitions. Every wall has a deliberately offset opening.
+function verticalPartition(x,gapZ){
+  const lo=-25,hi=25,g=1.8;
+  wallBox(x,(lo+gapZ-g/2)/2,.38,gapZ-g/2-lo,plasterMat);
+  wallBox(x,(gapZ+g/2+hi)/2,.38,hi-(gapZ+g/2),plasterMat);
+  // Broken lintel above the opening gives the feeling of an old doorway.
+  addBox(x,2.82,gapZ,.42,.28,2.2,darkWood);
 }
-function cabinet(x,z,w=1.5,d=.7,h=1.8) {
+function horizontalPartition(z,gapX){
+  const lo=-29,hi=29,g=2.0;
+  wallBox((lo+gapX-g/2)/2,z,gapX-g/2-lo,.38,plasterMat);
+  wallBox((gapX+g/2+hi)/2,z,hi-(gapX+g/2),.38,plasterMat);
+  addBox(gapX,2.82,z,2.3,.28,.42,darkWood);
+}
+verticalPartition(-18,-16); verticalPartition(-6,9);
+verticalPartition(6,-10); verticalPartition(18,17);
+horizontalPartition(-12,-22); horizontalPartition(0,12); horizontalPartition(12,-7);
+// Far exit at the north end, deliberately far from the southern spawn.
+const exitDoor=doorway(0,-25.72,Math.PI);
+exitDoor.g.scale.set(1.35,1.05,1);
+addBox(-1.25,1.5,-25.72,.22,3,.3,wallMat);
+addBox(1.25,1.5,-25.72,.22,3,.3,wallMat);
+addBox(0,3.05,-25.72,2.7,.22,.3,wallMat);
+// Furniture and debris: recognizable silhouettes, positioned away from door openings.
+function cabinet(x,z,w=1.7,d=.8,h=1.9){
   addBox(x,h/2,z,w,h,d,woodMat);
   addBox(x,h*.55,z-d/2-.025,w*.88,h*.45,.05,darkWood);
-  for(let i=0;i<2;i++) addBox(x+(i-.5)*w*.42,h*.55,z-d/2-.07,.035,h*.36,.035,metalMat,false);
+  for(let i=0;i<2;i++)addBox(x+(i-.5)*w*.42,h*.55,z-d/2-.07,.035,h*.36,.035,metalMat,false);
+  obstacles.push([x,z,w+.2,d+.2]);
 }
-cabinet(-9,-7); cabinet(9,-7); cabinet(-9,7); cabinet(9,7);
-addBox(-8,.45,-2.7,2,.9,1.1,darkWood);
-addBox(8,.45,2.8,2,.9,1.1,darkWood);
-addBox(-3,.35,-8,2.2,.7,1.2,woodMat);
-addBox(3,.35,7,2.2,.7,1.2,woodMat);
-
+cabinet(-25,-20);cabinet(-12,-20);cabinet(12,-20);cabinet(25,-20);
+cabinet(-25,-5);cabinet(25,5);cabinet(-12,20);cabinet(13,20);
+addBox(-23,.45,7,2.2,.9,1.3,darkWood);obstacles.push([-23,7,2.3,1.4]);
+addBox(23,.45,-5,2.2,.9,1.3,darkWood);obstacles.push([23,-5,2.3,1.4]);
+addBox(-10,.38,-5,2.6,.76,1.4,woodMat);obstacles.push([-10,-5,2.7,1.5]);
+addBox(10,.38,7,2.6,.76,1.4,woodMat);obstacles.push([10,7,2.7,1.5]);
+addBox(0,.3,18,3,.6,1.4,darkWood);obstacles.push([0,18,3.1,1.5]);
 // Dust motes
 const dustGeo = new THREE.BufferGeometry();
 const dust = new Float32Array(240*3);
@@ -125,9 +121,9 @@ const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.52,10),gold);
 shaft.rotation.z=Math.PI/2; shaft.position.x=.31; keyGroup.add(shaft);
 const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.08),gold); tooth1.position.set(.48,-.14,0); keyGroup.add(tooth1);
 const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.08),gold); tooth2.position.set(.57,-.1,0); keyGroup.add(tooth2);
-keyGroup.position.y=.65; keyGroup.visible=false; world.add(keyGroup);
+keyGroup.position.y=.42; keyGroup.visible=false; world.add(keyGroup);
 const keyGlow = new THREE.PointLight(0xd99b42,0,3); keyGroup.add(keyGlow);
-const keySpots=[[-5,-7],[5,-7],[-5,7],[5,7],[-10,2],[10,-2],[-10,-2],[10,2],[0,-7]];
+const keySpots=[[-25,-20],[-12,-20],[12,-20],[25,-20],[-25,-5],[25,5],[-12,20],[13,20],[-23,7],[23,-5],[-10,-5],[10,7],[0,18],[-24,16],[24,16],[-24,-15],[24,-15],[-10,9],[10,-16],[0,-5]];
 let keyPosition=[0,0];
 let hasKey=false;
 let won=false;
@@ -143,7 +139,7 @@ let audioStarted=false;
 function placeKey(forcedIndex=null){
   const index=Number.isInteger(forcedIndex)&&forcedIndex>=0&&forcedIndex<keySpots.length?forcedIndex:Math.floor(Math.random()*keySpots.length);
   keyPosition=keySpots[index];
-  keyGroup.position.set(keyPosition[0],.75,keyPosition[1]);
+  keyGroup.position.set(keyPosition[0],.48,keyPosition[1]);
   keyGroup.visible=false;
   hasKey=false;
   $('objective').textContent='اعثر على المفتاح ثم اهرب';
@@ -193,8 +189,8 @@ function move(dx,dz){
   const nx=camera.position.x+dx, nz=camera.position.z+dz;
   if(!collides(nx,camera.position.z))camera.position.x=nx;
   if(!collides(camera.position.x,nz))camera.position.z=nz;
-  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-11.3,11.3);
-  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-9.3,9.25);
+  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-29.1,29.1);
+  camera.position.z=THREE.MathUtils.clamp(camera.position.z,-25.0,25.0);
 }
 function showMessage(text){
   $('message').textContent=text;$('message').classList.remove('hidden');
@@ -204,8 +200,8 @@ function interact(){
   if(won)return;
   const p=camera.position;
   const keyDist=Math.hypot(p.x-keyPosition[0],p.z-keyPosition[1]);
-  const doorDist=Math.hypot(p.x,p.z-9.45);
-  if(!hasKey&&keyDist<1.8){
+  const doorDist=Math.hypot(p.x,p.z+24.7);
+  if(!hasKey&&keyDist<1.25){
     if(netMode==='online'&&roomSocket?.readyState===WebSocket.OPEN){
       roomSocket.send(JSON.stringify({type:'pickup'}));
       showMessage('تحاول التقاط المفتاح...');
@@ -217,7 +213,7 @@ function interact(){
       showMessage('حصلت على المفتاح. الباب عند المدخل!');
     }
     creak();
-  }else if(hasKey&&doorDist<2.7){
+  }else if(hasKey&&doorDist<1.9){
     won=true;$('winScreen').classList.remove('hidden');document.exitPointerLock?.();
     if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'escaped'}));
     creak();
@@ -234,7 +230,7 @@ function clearLobbyError(){$('lobbyError').classList.add('hidden');$('lobbyError
 function enterSolo(){
   netMode='solo';gameStarted=true;hasKey=false;won=false;
   $('startScreen').classList.add('hidden');$('onlineScreen').classList.add('hidden');
-  camera.position.set(0,1.65,8.1);player.yaw=0;player.pitch=0;placeKey();startAudio();
+  camera.position.set(0,1.65,22.5);player.yaw=Math.PI;player.pitch=0;placeKey();startAudio();
   if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
 }
 $('soloButton').addEventListener('click',enterSolo);
@@ -287,7 +283,7 @@ function connectToRoom(code){
       $('waitingPlayers').innerHTML=data.players.map(p=>'<div class="waitingPlayer">'+escapeHtml(p.name)+(p.id===localPlayerId?' (أنت)':'')+'</div>').join('');
       updateRemotePlayers(data.players);
       const own=data.players.find(p=>p.id===localPlayerId);
-      if(own){const index=data.players.findIndex(p=>p.id===localPlayerId);const spawns=[[-1.2,8],[1.2,8],[-1.2,6.8],[1.2,6.8]];if(!gameStarted&&index>=0){camera.position.set(spawns[index][0],1.65,spawns[index][1]);}}
+      if(own){const index=data.players.findIndex(p=>p.id===localPlayerId);const spawns=[[-1.2,22.5],[1.2,22.5],[-1.2,20.5],[1.2,20.5]];if(!gameStarted&&index>=0){camera.position.set(spawns[index][0],1.65,spawns[index][1]);}}
     }else if(data.type==='move'){
       updateRemotePlayer(data.player);
     }else if(data.type==='left'){
@@ -330,7 +326,7 @@ $('againButton').addEventListener('click',()=>{
   roomSocket?.close();roomSocket=null;gameStarted=false;netMode='solo';localPlayerId='';won=false;hasKey=false;
   for(const id of remotePlayers.keys())removeRemotePlayer(id);
   $('winScreen').classList.add('hidden');$('startScreen').classList.remove('hidden');
-  camera.position.set(0,1.65,8.1);player.yaw=0;player.pitch=0;camera.rotation.set(0,0,0);placeKey();
+  camera.position.set(0,1.65,22.5);player.yaw=Math.PI;player.pitch=0;camera.rotation.set(0,Math.PI,0);placeKey();
 });
 window.addEventListener('keydown',e=>{
   keys[e.code]=true;
@@ -371,7 +367,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 renderer.domElement.addEventListener('pointermove',e=>{
   if(e.pointerId!==lookPointer)return;
   const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};
-  player.yaw-=dx*.004;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.004,-1.2,1.2);
+  player.yaw-=dx*.0032;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.0032,-1.2,1.2);
 });
 function endLook(e){if(e.pointerId===lookPointer)lookPointer=null;}
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
@@ -398,13 +394,13 @@ function animate(now){
     beamTarget.position.copy(camera.position).add(dir.multiplyScalar(8));
     const keyDist=Math.hypot(camera.position.x-keyPosition[0],camera.position.z-keyPosition[1]);
     if(!hasKey){
-      keyGroup.visible=keyDist<5.2;
+      keyGroup.visible=keyDist<2.8;
       keyGroup.rotation.y+=dt*.8;
-      keyGlow.intensity=keyDist<5.2?1.7:0;
-      $('keyPrompt').classList.toggle('hidden',keyDist>=1.8);
+      keyGlow.intensity=0;
+      $('keyPrompt').classList.toggle('hidden',keyDist>=1.25);
     }
-    const doorDist=Math.hypot(camera.position.x,camera.position.z-9.45);
-    $('doorPrompt').classList.toggle('hidden',!(hasKey&&doorDist<2.7));
+    const doorDist=Math.hypot(camera.position.x,camera.position.z+24.7);
+    $('doorPrompt').classList.toggle('hidden',!(hasKey&&doorDist<1.9));
     // Occasional subtle light flutter
     const flicker=(Math.random()>.996)?0.35:1;
     flashlight.intensity=flashlightOn?95*flicker:0;
