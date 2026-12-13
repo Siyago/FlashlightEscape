@@ -39,7 +39,7 @@ const addBox = (x,y,z,w,h,d,material, cast=true) => {
   return mesh;
 };
 
-// Large abandoned mansion: 5 x 5 connected room grid, single floor.
+// Two-storey abandoned mansion with connected rooms and a central stairwell.
 const obstacles=[];
 const wallThickness=.38;
 function wallBox(x,z,w,d,material=wallMat){
@@ -47,6 +47,11 @@ function wallBox(x,z,w,d,material=wallMat){
   obstacles.push([x,z,w,d]);
 }
 addBox(0,-.18,0,60,.35,52,floorMat,false);
+// Upper-storey floor split around the stairwell opening.
+const upperFloorMat=mat(0x302a23);
+addBox(-2.5,5.85,0,55,.28,52,upperFloorMat,false);
+addBox(24,5.85,-13,8,.28,26,upperFloorMat,false);
+addBox(24,5.85,21,8,.28,10,upperFloorMat,false);
 addBox(0,5.9,0,60,.25,52,mat(0x151515),false);
 // Perimeter
 wallBox(-15.7,-26,28.6,.45); wallBox(15.7,-26,28.6,.45); wallBox(0,26,60,.45);
@@ -68,6 +73,15 @@ function horizontalPartition(z,gapX){
 verticalPartition(-18,-16); verticalPartition(-6,9);
 verticalPartition(6,-10); verticalPartition(18,17);
 horizontalPartition(-12,-22); horizontalPartition(0,12); horizontalPartition(12,-7);
+// Upper-storey rooms and open stairwell.
+function upperWall(x,z,w,d){addBox(x,8.8,z,w,5.8,d,plasterMat);}
+upperWall(-12,-12,.38,25); upperWall(7,-12,.38,25);
+upperWall(-2,-1,20,.38); upperWall(-2,12,20,.38);
+upperWall(-22,-1,16,.38); upperWall(20,-1,8,.38);
+const stairMat=mat(0x493324);
+for(let i=0;i<16;i++){const z=16.2-i*.92,y=.2+i*.375;addBox(24,y,z,5.8,.24,.98,stairMat);}
+addBox(24,6.1,.3,6,.22,2.8,woodMat,false);
+addBox(21.05,3.2,8,.16,6.2,.16,metalMat);addBox(26.95,3.2,8,.16,6.2,.16,metalMat);
 // Far exit at the north end, deliberately far from the southern spawn.
 function doorway(x,z,rot=0){
   const g=new THREE.Group();
@@ -97,6 +111,15 @@ addBox(23,.45,-5,2.2,.9,1.3,darkWood);obstacles.push([23,-5,2.3,1.4]);
 addBox(-10,.38,-5,2.6,.76,1.4,woodMat);obstacles.push([-10,-5,2.7,1.5]);
 addBox(10,.38,7,2.6,.76,1.4,woodMat);obstacles.push([10,7,2.7,1.5]);
 addBox(0,.3,18,3,.6,1.4,darkWood);obstacles.push([0,18,3.1,1.5]);
+// Distinct upper-floor furniture, wall art and abandoned objects.
+function bed(x,z){addBox(x,.42,z,3.2,.5,4.2,darkWood);addBox(x,.72,z-1.25,3,.22,1.3,mat(0x5b5147));addBox(x,.78,z+.25,2.9,.16,2.1,mat(0x343b3c));obstacles.push([x,z,3.3,4.3]);}
+function table(x,z){addBox(x,.95,z,2.4,.16,1.5,woodMat);for(const dx of [-1,1])for(const dz of [-.6,.6])addBox(x+dx,.46,z+dz,.13,.95,.13,darkWood);obstacles.push([x,z,2.5,1.6]);}
+function bookcase(x,z){cabinet(x,z,2.2,.65,2.4);for(let y=.55;y<2.1;y+=.48)addBox(x,y,z-.36,1.95,.07,.55,mat(0x594638));}
+function painting(x,y,z,rot=0,color=0x332b28){const frame=addBox(x,y,z,.08,1.35,1.05,darkWood);frame.rotation.y=rot;const art=addBox(x,y,z-.055,.045,1.12,.82,mat(color));art.rotation.y=rot;}
+bed(-22,-19);bed(12,-19);table(-1,-19);bookcase(-23,-3);bookcase(13,-3);table(12,14);
+painting(-11,9,-4,0,0x51453b);painting(8,9,-4,0,0x292e32);painting(20,9,10,Math.PI/2,0x3c3028);painting(-20,9,10,Math.PI/2,0x4b4034);
+addBox(2,.35,14,1.1,.7,.9,mat(0x3b2b20));addBox(-15,.35,15,1.4,.7,1.1,woodMat);
+
 // Dust motes
 const dustGeo = new THREE.BufferGeometry();
 const dust = new Float32Array(240*3);
@@ -132,7 +155,7 @@ const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.08),gold); tooth1.p
 const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.08),gold); tooth2.position.set(.57,-.1,0); keyGroup.add(tooth2);
 keyGroup.position.y=.42; keyGroup.visible=false; world.add(keyGroup);
 const keyGlow = new THREE.PointLight(0xd99b42,0,3); keyGroup.add(keyGlow);
-const keySpots=[[-22,-20],[-12,-16],[12,-16],[22,-20],[-22,-5],[22,5],[-16,20],[17,17],[-23,10],[23,-9],[-10,-5],[10,7],[0,15],[-24,16],[24,16],[-24,-15],[24,-15],[-10,9],[10,-16],[0,-5]];
+const keySpots=[[-22,-20,0],[12,-16,0],[-22,-5,0],[22,5,0],[-16,20,0],[17,17,0],[-23,10,0],[23,-9,0],[-10,-5,0],[10,7,0],[0,15,0],[-24,16,0],[24,16,0],[-24,-15,0],[24,-15,0],[-22,-19,6],[12,-19,6],[-23,-3,6],[13,-3,6],[12,14,6]];
 let keyPosition=[0,0];
 let hasKey=false;
 let won=false;
@@ -144,11 +167,14 @@ let flashlightOn=true;
 let lastTime=performance.now();
 let audioCtx=null;
 let audioStarted=false;
+let stepTimer=0;
+function footstep(){if(!audioCtx)return;const now=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type='triangle';o.frequency.setValueAtTime(78+Math.random()*25,now);f.type='lowpass';f.frequency.value=190;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.1,now+.018);g.gain.exponentialRampToValueAtTime(.0001,now+.16);o.connect(f);f.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+.17);}
+function soundTone(freq,duration,type='sine',volume=.025){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(25,freq*.62),audioCtx.currentTime+duration);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(volume,audioCtx.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration+.02);}
 
 function placeKey(forcedIndex=null){
   const index=Number.isInteger(forcedIndex)&&forcedIndex>=0&&forcedIndex<keySpots.length?forcedIndex:Math.floor(Math.random()*keySpots.length);
   keyPosition=keySpots[index];
-  keyGroup.position.set(keyPosition[0],.48,keyPosition[1]);
+  keyGroup.position.set(keyPosition[0],(keyPosition[2]||0)+.48,keyPosition[1]);
   keyGroup.visible=false;
   hasKey=false;
   $('objective').textContent='اعثر على المفتاح ثم اهرب';
@@ -205,7 +231,7 @@ function showMessage(text){
 function interact(){
   if(won)return;
   const p=camera.position;
-  const keyDist=Math.hypot(p.x-keyPosition[0],p.z-keyPosition[1]);
+  const keyDist=Math.hypot(p.x-keyPosition[0],p.z-keyPosition[1],p.y-((keyPosition[2]||0)+1.65));
   const doorDist=Math.hypot(p.x,p.z+25.2);
   if(!hasKey&&keyDist<1.25){
     if(netMode==='online'&&roomSocket?.readyState===WebSocket.OPEN){
@@ -227,6 +253,7 @@ function interact(){
 }
 function toggleFlash(){
   flashlightOn=!flashlightOn;flashlight.intensity=flashlightOn?95:0;
+  soundTone(flashlightOn?880:420,.09,'square',.018);
   showMessage(flashlightOn?'تم تشغيل الكشاف':'تم إطفاء الكشاف');
 }
 
@@ -323,7 +350,7 @@ function updateRemotePlayer(p){
     head.position.y=1.48;head.castShadow=true;group.add(head);
     world.add(group);remotePlayers.set(p.id,group);
   }
-  group.position.set(Number(p.x)||0,0,Number(p.z)||0);group.rotation.y=Number(p.yaw)||0;
+  group.position.set(Number(p.x)||0,Math.max(0,(Number(p.y)||1.65)-1.65),Number(p.z)||0);group.rotation.y=Number(p.yaw)||0;
 }
 function removeRemotePlayer(id){const group=remotePlayers.get(id);if(group){world.remove(group);remotePlayers.delete(id);}}
 $('copyCodeButton').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(roomCode);$('copyCodeButton').textContent='تم النسخ';}catch{$('copyCodeButton').textContent='الرمز: '+roomCode;}});
@@ -398,7 +425,7 @@ function animate(now){
     }
     const dir=new THREE.Vector3();camera.getWorldDirection(dir);
     beamTarget.position.copy(camera.position).add(dir.multiplyScalar(8));
-    const keyDist=Math.hypot(camera.position.x-keyPosition[0],camera.position.z-keyPosition[1]);
+    const keyDist=Math.hypot(camera.position.x-keyPosition[0],camera.position.z-keyPosition[1],camera.position.y-((keyPosition[2]||0)+1.65));
     if(!hasKey){
       keyGroup.visible=keyDist<2.8;
       keyGroup.rotation.y+=dt*.8;
@@ -410,6 +437,11 @@ function animate(now){
     // Occasional subtle light flutter
     const flicker=(Math.random()>.996)?0.35:1;
     flashlight.intensity=flashlightOn?95*flicker:0;
+    // Stair traversal raises the camera smoothly between storeys.
+    if(camera.position.x>20.8&&camera.position.x<27.2&&camera.position.z<17&&camera.position.z>0){const t=THREE.MathUtils.clamp((16.2-camera.position.z)/15,0,1);camera.position.y=1.65+t*6;}
+    else if(camera.position.y>1.7&&camera.position.z<1.2)camera.position.y=7.65;
+    else if(camera.position.y>1.7&&camera.position.z>17)camera.position.y=1.65;
+    if(len>.04){stepTimer+=dt;if(stepTimer>.46){footstep();stepTimer=0;}}else stepTimer=0;
     dustCloud.rotation.y+=dt*.008;
   }
   renderer.render(scene,camera);
