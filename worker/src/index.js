@@ -80,7 +80,7 @@ export class GameRoom {
       if (![2,3,4].includes(Number(body.maxPlayers))) return json({ error: "invalid player count" }, 400);
       const existing = await this.ctx.storage.get("maxPlayers");
       if (existing) return json({ ok: true });
-      const keyIndex = crypto.getRandomValues(new Uint8Array(1))[0] % 9;
+      const keyIndex = crypto.getRandomValues(new Uint8Array(1))[0] % 20;
       await this.ctx.storage.put({
         maxPlayers: Number(body.maxPlayers),
         keyIndex,
