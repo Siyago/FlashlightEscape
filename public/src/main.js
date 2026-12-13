@@ -132,7 +132,7 @@ const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.08),gold); tooth1.p
 const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.08),gold); tooth2.position.set(.57,-.1,0); keyGroup.add(tooth2);
 keyGroup.position.y=.42; keyGroup.visible=false; world.add(keyGroup);
 const keyGlow = new THREE.PointLight(0xd99b42,0,3); keyGroup.add(keyGlow);
-const keySpots=[[-25,-20],[-12,-20],[12,-20],[25,-20],[-25,-5],[25,5],[-12,20],[13,20],[-23,7],[23,-5],[-10,-5],[10,7],[0,18],[-24,16],[24,16],[-24,-15],[24,-15],[-10,9],[10,-16],[0,-5]];
+const keySpots=[[-22,-20],[-12,-16],[12,-16],[22,-20],[-22,-5],[22,5],[-16,20],[17,17],[-23,10],[23,-9],[-10,-5],[10,7],[0,15],[-24,16],[24,16],[-24,-15],[24,-15],[-10,9],[10,-16],[0,-5]];
 let keyPosition=[0,0];
 let hasKey=false;
 let won=false;
@@ -219,7 +219,7 @@ function interact(){
       $('objective').textContent='المفتاح معك — اهرب من الباب';
       $('status').textContent='ابحث عن المخرج';
       $('keyPrompt').classList.add('hidden');
-      showMessage('حصلت على المفتاح. الباب عند المدخل!');
+      showMessage('حصلت على المفتاح. ابحث عن المخرج في الجهة الأخرى من المنزل!');
     }
     creak();
   }else if(hasKey&&doorDist<1.9){
