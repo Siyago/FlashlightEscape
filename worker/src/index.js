@@ -46,6 +46,7 @@ export default {
       const stub = env.ROOMS.get(id);
       return stub.fetch("https://room.internal/ws" + url.search, request);
     }
+    if (env.ASSETS) return env.ASSETS.fetch(request);
     return withCors(json({ error: "Not found" }, 404), request);
   }
 };
