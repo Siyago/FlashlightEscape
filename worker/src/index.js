@@ -100,7 +100,8 @@ export class GameRoom {
       server.serializeAttachment({ id, name, x: 0, y: 1.65, z: 8.1, yaw: 0, pitch: 0 });
       this.ctx.acceptWebSocket(server);
       const keyIndex = await this.ctx.storage.get("keyIndex");
-      server.send(JSON.stringify({ type: "welcome", id, name, keyIndex, maxPlayers }));
+      const hasKey = Boolean(await this.ctx.storage.get("hasKey"));
+      server.send(JSON.stringify({ type: "welcome", id, name, keyIndex, maxPlayers, hasKey }));
       this.broadcast({ type: "room", players: this.players(), maxPlayers });
       if (this.players().length >= maxPlayers) this.broadcast({ type: "start" });
       return new Response(null, { status: 101, webSocket: client });
