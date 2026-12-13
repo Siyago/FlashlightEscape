@@ -1,0 +1,12 @@
+{
+  "name": "flashlight-escape",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "deploy:rooms": "wrangler deploy",
+    "dev:rooms": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
