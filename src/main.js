@@ -206,12 +206,16 @@ function interact(){
   const keyDist=Math.hypot(p.x-keyPosition[0],p.z-keyPosition[1]);
   const doorDist=Math.hypot(p.x,p.z-9.45);
   if(!hasKey&&keyDist<1.8){
-    hasKey=true;keyGroup.visible=false;keyGlow.intensity=0;
-    $('objective').textContent='المفتاح معك — اهرب من الباب';
-    $('status').textContent='ابحث عن المخرج';
-    $('keyPrompt').classList.add('hidden');
-    showMessage('حصلت على المفتاح. الباب عند المدخل!');
-    if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'pickup'}));
+    if(netMode==='online'&&roomSocket?.readyState===WebSocket.OPEN){
+      roomSocket.send(JSON.stringify({type:'pickup'}));
+      showMessage('تحاول التقاط المفتاح...');
+    }else{
+      hasKey=true;keyGroup.visible=false;keyGlow.intensity=0;
+      $('objective').textContent='المفتاح معك — اهرب من الباب';
+      $('status').textContent='ابحث عن المخرج';
+      $('keyPrompt').classList.add('hidden');
+      showMessage('حصلت على المفتاح. الباب عند المدخل!');
+    }
     creak();
   }else if(hasKey&&doorDist<2.7){
     won=true;$('winScreen').classList.remove('hidden');document.exitPointerLock?.();
@@ -292,7 +296,7 @@ function connectToRoom(code){
       removeRemotePlayer(data.playerId);
     }else if(data.type==='pickup'){
       hasKey=true;keyGroup.visible=false;$('objective').textContent='المفتاح مع أحد اللاعبين — اهربوا!';
-      $('status').textContent='توجهوا إلى المخرج';$('keyPrompt').classList.add('hidden');
+      $('status').textContent='توجهوا إلى المخرج';$('keyPrompt').classList.add('hidden');showMessage('تم العثور على المفتاح! اهربوا إلى الباب.');
     }else if(data.type==='escaped'){
       won=true;gameStarted=false;$('winScreen').classList.remove('hidden');document.exitPointerLock?.();
       showMessage('أحد اللاعبين هرب من المنزل!');
@@ -303,7 +307,7 @@ function connectToRoom(code){
     }
   });
   ws.addEventListener('error',()=>showLobbyError('تعذر الاتصال بالغرفة. تأكد من رابط الخادم ورمز الغرفة.'));
-  ws.addEventListener('close',()=>{if(netMode==='online'&&!won){gameStarted=false;showMessage('انقطع الاتصال بالغرفة');}});
+  ws.addEventListener('close',()=>{if(netMode==='online'&&!won){gameStarted=false;if(!localPlayerId){$('waitingScreen').classList.add('hidden');$('onlineScreen').classList.remove('hidden');showLobbyError('لم نتمكن من دخول الغرفة. تحقق من الرمز أو أن الغرفة لم تكتمل.');}else showMessage('انقطع الاتصال بالغرفة');}});
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function updateRemotePlayers(players){const ids=new Set(players.map(p=>p.id));for(const p of players)if(p.id!==localPlayerId)updateRemotePlayer(p);for(const id of remotePlayers.keys())if(!ids.has(id))removeRemotePlayer(id);}
