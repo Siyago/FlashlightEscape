@@ -49,7 +49,7 @@ function wallBox(x,z,w,d,material=wallMat){
 addBox(0,-.18,0,60,.35,52,floorMat,false);
 addBox(0,5.9,0,60,.25,52,mat(0x151515),false);
 // Perimeter
-wallBox(0,-26,60,.45); wallBox(0,26,60,.45);
+wallBox(-15.7,-26,28.6,.45); wallBox(15.7,-26,28.6,.45); wallBox(0,26,60,.45);
 wallBox(-30,0,.45,52); wallBox(30,0,.45,52);
 // Grid partitions. Every wall has a deliberately offset opening.
 function verticalPartition(x,gapZ){
@@ -200,7 +200,7 @@ function interact(){
   if(won)return;
   const p=camera.position;
   const keyDist=Math.hypot(p.x-keyPosition[0],p.z-keyPosition[1]);
-  const doorDist=Math.hypot(p.x,p.z+24.7);
+  const doorDist=Math.hypot(p.x,p.z+25.2);
   if(!hasKey&&keyDist<1.25){
     if(netMode==='online'&&roomSocket?.readyState===WebSocket.OPEN){
       roomSocket.send(JSON.stringify({type:'pickup'}));
@@ -230,7 +230,7 @@ function clearLobbyError(){$('lobbyError').classList.add('hidden');$('lobbyError
 function enterSolo(){
   netMode='solo';gameStarted=true;hasKey=false;won=false;
   $('startScreen').classList.add('hidden');$('onlineScreen').classList.add('hidden');
-  camera.position.set(0,1.65,22.5);player.yaw=Math.PI;player.pitch=0;placeKey();startAudio();
+  camera.position.set(-7,1.65,22.5);player.yaw=0;player.pitch=0;placeKey();startAudio();
   if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
 }
 $('soloButton').addEventListener('click',enterSolo);
@@ -283,7 +283,7 @@ function connectToRoom(code){
       $('waitingPlayers').innerHTML=data.players.map(p=>'<div class="waitingPlayer">'+escapeHtml(p.name)+(p.id===localPlayerId?' (أنت)':'')+'</div>').join('');
       updateRemotePlayers(data.players);
       const own=data.players.find(p=>p.id===localPlayerId);
-      if(own){const index=data.players.findIndex(p=>p.id===localPlayerId);const spawns=[[-1.2,22.5],[1.2,22.5],[-1.2,20.5],[1.2,20.5]];if(!gameStarted&&index>=0){camera.position.set(spawns[index][0],1.65,spawns[index][1]);}}
+      if(own){const index=data.players.findIndex(p=>p.id===localPlayerId);const spawns=[[-7.7,22.5],[-6.3,22.5],[-7.7,20.5],[-6.3,20.5]];if(!gameStarted&&index>=0){camera.position.set(spawns[index][0],1.65,spawns[index][1]);}}
     }else if(data.type==='move'){
       updateRemotePlayer(data.player);
     }else if(data.type==='left'){
@@ -326,7 +326,7 @@ $('againButton').addEventListener('click',()=>{
   roomSocket?.close();roomSocket=null;gameStarted=false;netMode='solo';localPlayerId='';won=false;hasKey=false;
   for(const id of remotePlayers.keys())removeRemotePlayer(id);
   $('winScreen').classList.add('hidden');$('startScreen').classList.remove('hidden');
-  camera.position.set(0,1.65,22.5);player.yaw=Math.PI;player.pitch=0;camera.rotation.set(0,Math.PI,0);placeKey();
+  camera.position.set(-7,1.65,22.5);player.yaw=0;player.pitch=0;camera.rotation.set(0,0,0);placeKey();
 });
 window.addEventListener('keydown',e=>{
   keys[e.code]=true;
@@ -399,7 +399,7 @@ function animate(now){
       keyGlow.intensity=0;
       $('keyPrompt').classList.toggle('hidden',keyDist>=1.25);
     }
-    const doorDist=Math.hypot(camera.position.x,camera.position.z+24.7);
+    const doorDist=Math.hypot(camera.position.x,camera.position.z+25.2);
     $('doorPrompt').classList.toggle('hidden',!(hasKey&&doorDist<1.9));
     // Occasional subtle light flutter
     const flicker=(Math.random()>.996)?0.35:1;
