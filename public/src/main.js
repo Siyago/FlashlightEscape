@@ -75,10 +75,9 @@ verticalPartition(-18,-16); verticalPartition(-6,9);
 verticalPartition(6,-10); verticalPartition(18,17);
 horizontalPartition(-12,-22); horizontalPartition(0,12); horizontalPartition(12,-7);
 // Upper-storey rooms and open stairwell.
-function upperWall(x,z,w,d){addBox(x,8.8,z,w,5.8,d,plasterMat);}
-upperWall(-12,-12,.38,25); upperWall(7,-12,.38,25);
-upperWall(-2,-1,20,.38); upperWall(-2,12,20,.38);
-upperWall(-22,-1,16,.38); upperWall(20,-1,8,.38);
+function upperVertical(x,gap){const a=-25,b=1,g=2.6;addBox(x,8.8,(a+gap-g/2)/2,.38,5.8,gap-g/2-a,plasterMat);addBox(x,8.8,(gap+g/2+b)/2,.38,5.8,b-gap-g/2,plasterMat);}
+function upperHorizontal(z,gap){const a=-29,b=29,g=2.8;addBox((a+gap-g/2)/2,8.8,z,gap-g/2-a,5.8,.38,plasterMat);addBox((gap+g/2+b)/2,8.8,z,b-gap-g/2,5.8,.38,plasterMat);}
+upperVertical(-12,-12);upperVertical(7,-5);upperHorizontal(-1,10);upperHorizontal(12,-8);
 const stairMat=mat(0x493324);
 for(let i=0;i<16;i++){const z=16.2-i*.92,y=.2+i*.375;addBox(24,y,z,5.8,.24,.98,stairMat);}
 addBox(24,6.1,.3,6,.22,2.8,woodMat,false);
