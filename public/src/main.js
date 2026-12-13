@@ -69,7 +69,16 @@ verticalPartition(-18,-16); verticalPartition(-6,9);
 verticalPartition(6,-10); verticalPartition(18,17);
 horizontalPartition(-12,-22); horizontalPartition(0,12); horizontalPartition(12,-7);
 // Far exit at the north end, deliberately far from the southern spawn.
-const exitDoor=doorway(0,-25.72,Math.PI);
+function doorway(x,z,rot=0){
+  const g=new THREE.Group();
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.8,.14),darkWood);
+  door.position.y=1.4;door.castShadow=true;door.receiveShadow=true;g.add(door);
+  const handle=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),metalMat);
+  handle.position.set(.55,1.25,.1);g.add(handle);
+  g.position.set(x,0,z);g.rotation.y=rot;world.add(g);
+  return {g,door};
+}
+const exitDoor=doorway(0,-25.72,0);
 exitDoor.g.scale.set(1.35,1.05,1);
 addBox(-1.25,1.5,-25.72,.22,3,.3,wallMat);
 addBox(1.25,1.5,-25.72,.22,3,.3,wallMat);
