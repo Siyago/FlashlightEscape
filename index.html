@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#08090b" />
+  <title>Flashlight Escape</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game">
+    <div id="vignette"></div>
+    <div id="crosshair">·</div>
+    <header id="hud">
+      <div class="brand">FLASHLIGHT <span>ESCAPE</span></div>
+      <div id="objective">اعثر على المفتاح ثم اهرب</div>
+      <div id="status">استكشف المنزل</div>
+    </header>
+    <div id="keyPrompt" class="hidden">المفتاح قريب... اقترب واضغط E</div>
+    <div id="doorPrompt" class="hidden">الباب هنا — اضغط E للهروب</div>
+    <div id="message" class="hidden"></div>
+    <div id="startScreen" class="screen">
+      <div class="panel">
+        <p class="eyebrow">تجربة رعب واستكشاف ثلاثية الأبعاد</p>
+        <h1>FLASHLIGHT<br><span>ESCAPE</span></h1>
+        <p class="intro">دخلت المنزل المهجور. المفتاح مخفي في مكان مختلف كل جولة. اعثر عليه قبل أن تجد طريقك إلى الخارج.</p>
+        <div class="instructions desktop">W A S D للحركة · حرّك الفأرة للنظر · E للتفاعل · F للكشاف</div>
+        <div class="instructions mobile">استخدم عصا الحركة يسار الشاشة واسحب يمين الشاشة للنظر. زر التفاعل يظهر عند الاقتراب.</div>
+        <button id="startButton">دخول المنزل</button>
+        <small>نسخة تجريبية — لاعب واحد حاليًا</small>
+      </div>
+    </div>
+    <div id="winScreen" class="screen hidden">
+      <div class="panel">
+        <p class="eyebrow">نجوت من المنزل</p>
+        <h2>لقد هربت!</h2>
+        <p>وجدت المفتاح وخرجت سالمًا.</p>
+        <button id="againButton">العب جولة جديدة</button>
+      </div>
+    </div>
+    <div id="touchControls">
+      <div id="joystick"><div id="stick"></div></div>
+      <button id="interactButton" class="touchButton">تفاعل</button>
+      <button id="flashButton" class="touchButton">كشاف</button>
+    </div>
+    <div id="desktopHint">WASD · E تفاعل · F كشاف · ESC إيقاف</div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
