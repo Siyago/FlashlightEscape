@@ -124,7 +124,7 @@ const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.08),gold); tooth1.p
 const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(.1,.12,.08),gold); tooth2.position.set(.57,-.1,0); keyGroup.add(tooth2);
 keyGroup.position.y=.65; keyGroup.visible=false; world.add(keyGroup);
 const keyGlow = new THREE.PointLight(0xd99b42,0,3); keyGroup.add(keyGlow);
-const keySpots=[[-9,-7],[9,-7],[-9,7],[9,7],[-3,-8],[3,7],[-8,1],[8,-1],[0,-8]];
+const keySpots=[[-5,-7],[5,-7],[-5,7],[5,7],[-10,2],[10,-2],[-10,-2],[10,2],[0,-7]];
 let keyPosition=[0,0];
 let hasKey=false;
 let won=false;
