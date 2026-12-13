@@ -46,13 +46,6 @@ addBox(8,3.05,10,8,6,.35,wallMat);
 addBox(0,5.9,0,24,.25,20,mat(0x191918),false);
 
 // Dividing walls with broad gaps to make rooms and passages
-addBox(0,2.5,-2, .28,5,12,wallMat);
-addBox(-7,2.5,0, .25,5,8,plasterMat);
-addBox(7,2.5,0, .25,5,8,plasterMat);
-addBox(-6,2.5,-5,12,5,.25,plasterMat);
-addBox(6,2.5,-5,12,5,.25,plasterMat);
-addBox(-6,2.5,5,12,5,.25,plasterMat);
-addBox(6,2.5,5,12,5,.25,plasterMat);
 
 // Door frames and battered doors
 function doorway(x,z,rot=0, open=false) {
@@ -184,7 +177,6 @@ function creak(){
 // Lightweight collision against house walls and large furniture
 const obstacles=[
   [-12,0,.45,20], [12,0,.45,20], [0,-10,24,.45], [-8,10,8,.45], [8,10,8,.45],
-  [0,-2,.4,12],[-7,0,.4,8],[7,0,.4,8],[-6,-5,12,.4],[6,-5,12,.4],[-6,5,12,.4],[6,5,12,.4],
   [-9,-7,1.8,.9],[9,-7,1.8,.9],[-9,7,1.8,.9],[9,7,1.8,.9],[-8,-2.7,2.2,1.3],[8,2.8,2.2,1.3],[-3,-8,2.4,1.4],[3,7,2.4,1.4]
 ];
 function collides(x,z){
