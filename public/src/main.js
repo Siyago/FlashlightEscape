@@ -184,10 +184,7 @@ function creak(){
 }
 
 // Lightweight collision against house walls and large furniture
-const obstacles=[
-  [-12,0,.45,20], [12,0,.45,20], [0,-10,24,.45], [-8,10,8,.45], [8,10,8,.45],
-  [-9,-7,1.8,.9],[9,-7,1.8,.9],[-9,7,1.8,.9],[9,7,1.8,.9],[-8,-2.7,2.2,1.3],[8,2.8,2.2,1.3],[-3,-8,2.4,1.4],[3,7,2.4,1.4]
-];
+// Collision obstacles are populated by the mansion geometry above.
 function collides(x,z){
   for(const [cx,cz,w,d] of obstacles){
     if(x>cx-w/2-.22&&x<cx+w/2+.22&&z>cz-d/2-.22&&z<cz+d/2+.22)return true;
