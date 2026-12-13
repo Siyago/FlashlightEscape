@@ -49,7 +49,8 @@ function wallBox(x,z,w,d,material=wallMat){
 addBox(0,-.18,0,60,.35,52,floorMat,false);
 // Upper-storey floor split around the stairwell opening.
 const upperFloorMat=mat(0x302a23);
-addBox(-2.5,5.85,0,55,.28,52,upperFloorMat,false);
+addBox(-3,5.85,0,46,.28,52,upperFloorMat,false);
+addBox(28,5.85,0,4,.28,52,upperFloorMat,false);
 addBox(24,5.85,-13,8,.28,26,upperFloorMat,false);
 addBox(24,5.85,21,8,.28,10,upperFloorMat,false);
 addBox(0,5.9,0,60,.25,52,mat(0x151515),false);
@@ -112,9 +113,9 @@ addBox(-10,.38,-5,2.6,.76,1.4,woodMat);obstacles.push([-10,-5,2.7,1.5]);
 addBox(10,.38,7,2.6,.76,1.4,woodMat);obstacles.push([10,7,2.7,1.5]);
 addBox(0,.3,18,3,.6,1.4,darkWood);obstacles.push([0,18,3.1,1.5]);
 // Distinct upper-floor furniture, wall art and abandoned objects.
-function bed(x,z){addBox(x,.42,z,3.2,.5,4.2,darkWood);addBox(x,.72,z-1.25,3,.22,1.3,mat(0x5b5147));addBox(x,.78,z+.25,2.9,.16,2.1,mat(0x343b3c));obstacles.push([x,z,3.3,4.3]);}
-function table(x,z){addBox(x,.95,z,2.4,.16,1.5,woodMat);for(const dx of [-1,1])for(const dz of [-.6,.6])addBox(x+dx,.46,z+dz,.13,.95,.13,darkWood);obstacles.push([x,z,2.5,1.6]);}
-function bookcase(x,z){cabinet(x,z,2.2,.65,2.4);for(let y=.55;y<2.1;y+=.48)addBox(x,y,z-.36,1.95,.07,.55,mat(0x594638));}
+function bed(x,z){addBox(x,6.42,z,3.2,.5,4.2,darkWood);addBox(x,6.72,z-1.25,3,.22,1.3,mat(0x5b5147));addBox(x,6.78,z+.25,2.9,.16,2.1,mat(0x343b3c));}
+function table(x,z){addBox(x,6.95,z,2.4,.16,1.5,woodMat);for(const dx of [-1,1])for(const dz of [-.6,.6])addBox(x+dx,6.46,z+dz,.13,.95,.13,darkWood);}
+function bookcase(x,z){addBox(x,7.2,z,2.2,2.4,.65,woodMat);for(let y=6.25;y<8.25;y+=.48)addBox(x,y,z-.36,1.95,.07,.55,mat(0x594638));}
 function painting(x,y,z,rot=0,color=0x332b28){const frame=addBox(x,y,z,.08,1.35,1.05,darkWood);frame.rotation.y=rot;const art=addBox(x,y,z-.055,.045,1.12,.82,mat(color));art.rotation.y=rot;}
 bed(-22,-19);bed(12,-19);table(-1,-19);bookcase(-23,-3);bookcase(13,-3);table(12,14);
 painting(-11,9,-4,0,0x51453b);painting(8,9,-4,0,0x292e32);painting(20,9,10,Math.PI/2,0x3c3028);painting(-20,9,10,Math.PI/2,0x4b4034);
@@ -167,7 +168,7 @@ let flashlightOn=true;
 let lastTime=performance.now();
 let audioCtx=null;
 let audioStarted=false;
-let stepTimer=0;
+let stepTimer=0, eerieTimer=0;
 function footstep(){if(!audioCtx)return;const now=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();o.type='triangle';o.frequency.setValueAtTime(78+Math.random()*25,now);f.type='lowpass';f.frequency.value=190;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.1,now+.018);g.gain.exponentialRampToValueAtTime(.0001,now+.16);o.connect(f);f.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+.17);}
 function soundTone(freq,duration,type='sine',volume=.025){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(25,freq*.62),audioCtx.currentTime+duration);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(volume,audioCtx.currentTime+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration+.02);}
 
@@ -442,6 +443,7 @@ function animate(now){
     else if(camera.position.y>1.7&&camera.position.z<1.2)camera.position.y=7.65;
     else if(camera.position.y>1.7&&camera.position.z>17)camera.position.y=1.65;
     if(len>.04){stepTimer+=dt;if(stepTimer>.46){footstep();stepTimer=0;}}else stepTimer=0;
+    eerieTimer+=dt;if(eerieTimer>18+Math.random()*17){creak();eerieTimer=0;}
     dustCloud.rotation.y+=dt*.008;
   }
   renderer.render(scene,camera);
