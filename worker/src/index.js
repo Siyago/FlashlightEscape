@@ -44,8 +44,7 @@ export default {
       const code = match[1];
       const id = env.ROOMS.idFromName(code);
       const stub = env.ROOMS.get(id);
-      const response = await stub.fetch("https://room.internal/ws" + url.search, request);
-      return withCors(response, request);
+      return stub.fetch("https://room.internal/ws" + url.search, request);
     }
     return withCors(json({ error: "Not found" }, 404), request);
   }
@@ -122,7 +121,7 @@ export class GameRoom {
     }
   }
 
-  webSocketMessage(ws, message) {
+  async webSocketMessage(ws, message) {
     let data;
     try { data = JSON.parse(message); } catch { return; }
     const player = ws.deserializeAttachment();
@@ -135,15 +134,21 @@ export class GameRoom {
       player.pitch = Number(data.pitch) || 0;
       ws.serializeAttachment(player);
       this.broadcast({ type: "move", player }, ws);
-    } else if (data.type === "pickup" || data.type === "escaped") {
-      this.broadcast({ type: data.type, playerId: player.id });
+    } else if (data.type === "pickup") {
+      const alreadyPickedUp = await this.ctx.storage.get("hasKey");
+      if (!alreadyPickedUp) {
+        await this.ctx.storage.put("hasKey", true);
+        this.broadcast({ type: "pickup", playerId: player.id });
+      }
+    } else if (data.type === "escaped") {
+      this.broadcast({ type: "escaped", playerId: player.id, name: player.name });
     }
   }
 
-  webSocketClose(ws) {
+  async webSocketClose(ws) {
     const player = ws.deserializeAttachment();
     this.broadcast({ type: "left", playerId: player?.id });
-    this.broadcast({ type: "room", players: this.players(), maxPlayers: this.ctx.storage.get("maxPlayers") });
+    this.broadcast({ type: "room", players: this.players(), maxPlayers: await this.ctx.storage.get("maxPlayers") });
   }
 
   webSocketError(ws) {
