@@ -31,10 +31,45 @@
         <p class="eyebrow">تجربة رعب واستكشاف ثلاثية الأبعاد</p>
         <h1>FLASHLIGHT<br><span>ESCAPE</span></h1>
         <p class="intro">دخلت المنزل المهجور. المفتاح مخفي في مكان مختلف كل جولة. اعثر عليه قبل أن تجد طريقك إلى الخارج.</p>
-        <div class="instructions desktop">W A S D للحركة · حرّك الفأرة للنظر · E للتفاعل · F للكشاف</div>
-        <div class="instructions mobile">استخدم عصا الحركة يسار الشاشة واسحب يمين الشاشة للنظر. زر التفاعل يظهر عند الاقتراب.</div>
-        <button id="startButton">دخول المنزل</button>
-        <small>نسخة تجريبية — لاعب واحد حاليًا</small>
+        <label class="fieldLabel" for="playerName">اسم اللاعب</label>
+        <input id="playerName" class="lobbyInput" maxlength="18" placeholder="اكتب اسمك" value="لاعب" />
+        <div class="modeButtons">
+          <button id="soloButton">العب بمفردك</button>
+          <button id="onlineButton" class="secondaryButton">اللعب الجماعي</button>
+        </div>
+        <small>اختر اللعب الفردي أو كوّن غرفة من 2 إلى 4 لاعبين</small>
+      </div>
+    </div>
+    <div id="onlineScreen" class="screen hidden">
+      <div class="panel">
+        <p class="eyebrow">اللعب الجماعي — 2 إلى 4 لاعبين</p>
+        <h2>جهّز غرفتك</h2>
+        <label class="fieldLabel">عدد اللاعبين المطلوب</label>
+        <div class="countOptions">
+          <button class="countButton active" data-count="2">2</button>
+          <button class="countButton" data-count="3">3</button>
+          <button class="countButton" data-count="4">4</button>
+        </div>
+        <button id="createRoomButton" class="wideButton">إنشاء غرفة</button>
+        <div class="orLine"><span>أو انضم لغرفة موجودة</span></div>
+        <input id="roomCodeInput" class="lobbyInput codeInput" maxlength="6" placeholder="رمز الغرفة" autocomplete="off" />
+        <button id="joinRoomButton" class="wideButton secondaryButton">انضم للغرفة</button>
+        <button id="backButton" class="textButton">رجوع</button>
+        <p id="lobbyError" class="errorText hidden"></p>
+        <small>اللعب الفردي لا يحتاج اتصالًا بالخادم.</small>
+      </div>
+    </div>
+    <div id="waitingScreen" class="screen hidden">
+      <div class="panel">
+        <p class="eyebrow">الغرفة جاهزة لاستقبال اللاعبين</p>
+        <h2>بانتظار المجموعة</h2>
+        <p>أرسل رمز الغرفة لأصدقائك:</p>
+        <div id="roomCodeDisplay" class="roomCode">------</div>
+        <p id="waitingCount">1 / 2 لاعبين</p>
+        <div id="waitingPlayers" class="waitingPlayers"></div>
+        <p class="waitingNote">تبدأ الجولة تلقائيًا عند اكتمال العدد.</p>
+        <button id="copyCodeButton" class="secondaryButton">نسخ الرمز</button>
+        <button id="cancelRoomButton" class="textButton">إلغاء والعودة</button>
       </div>
     </div>
     <div id="winScreen" class="screen hidden">
