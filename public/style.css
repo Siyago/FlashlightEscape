@@ -18,8 +18,8 @@ button{font:600 15px 'IBM Plex Sans Arabic',sans-serif;cursor:pointer;border:1px
 button:hover{background:#c49a68}button:active{transform:scale(.97)}.panel small{display:block;margin-top:18px;color:#686868;font-size:10px}
 #message{position:absolute;z-index:6;top:18%;left:50%;transform:translateX(-50%);color:#d5b78f;background:#080808dd;padding:9px 15px;font-size:13px}
 #touchControls{display:none;position:absolute;z-index:6;inset:auto 0 0;height:190px;pointer-events:none}
-#joystick{position:absolute;bottom:24px;left:25px;width:112px;height:112px;border:1px solid #ffffff55;border-radius:50%;background:#1118;pointer-events:auto;touch-action:none}
-#stick{position:absolute;width:46px;height:46px;left:32px;top:32px;border-radius:50%;background:#b78c5777;border:1px solid #d0ad7c}
+#joystick{position:absolute;bottom:24px;left:25px;width:126px;height:126px;border:1px solid #ffffff55;border-radius:50%;background:#1118;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:50px;height:50px;left:38px;top:38px;border-radius:50%;background:#b78c5777;border:1px solid #d0ad7c}
 .touchButton{position:absolute;pointer-events:auto;min-width:0;width:64px;height:64px;padding:0;border-radius:50%;background:#171717bb;color:#eee;border:1px solid #b78c57aa;font-size:12px}
 #interactButton{right:26px;bottom:30px}#flashButton{right:102px;bottom:90px;width:54px;height:54px}
 @media(max-width:700px){#hud{padding:14px 15px;align-items:flex-start}.brand{font-size:10px}#objective{font-size:12px;text-align:center}#status{font-size:10px}.desktop{display:none}.mobile{display:block}#touchControls{display:block}#desktopHint{display:none}#keyPrompt,#doorPrompt{bottom:205px;font-size:12px}.panel{padding:28px 22px}.intro{font-size:13px}}
@@ -46,3 +46,4 @@ button:hover{background:#c49a68}button:active{transform:scale(.97)}.panel small{
 .waitingPlayer{background:#171717;padding:8px 12px;color:#ddd;font-size:13px;text-align:right;border-right:2px solid #9a7044}
 .waitingNote{font-size:12px;color:#a99c8c}
 @media(max-width:700px){.modeButtons{grid-template-columns:1fr}.roomCode{font-size:29px}.panel h2{font-size:28px}}
+\n/* Expanded touch controls for phone play */\n#joystick{background:radial-gradient(circle,#25221f99,#080808aa);box-shadow:0 4px 24px #0009}#stick{background:#b78c5788;box-shadow:0 0 12px #b78c5744}\n
