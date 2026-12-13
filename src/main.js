@@ -245,11 +245,8 @@ document.querySelectorAll('.countButton').forEach(button=>button.addEventListene
   document.querySelectorAll('.countButton').forEach(b=>b.classList.toggle('active',b===button));
 }));
 function serverBase(){
-  const value=$('workerUrlInput').value.trim().replace(/\/$/,'');
-  if(value){try{localStorage.setItem('flashlightWorkerUrl',value);}catch{}return value;}
-  try{return localStorage.getItem('flashlightWorkerUrl')||'';}catch{return '';}
+  return window.location.origin;
 }
-try{$('workerUrlInput').value=localStorage.getItem('flashlightWorkerUrl')||'';}catch{}
 async function createOnlineRoom(){
   clearLobbyError();workerBase=serverBase();
   if(!workerBase){showLobbyError('أدخل رابط Worker بعد نشر خادم اللعب على Cloudflare.');return;}
