@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
 const $ = (id) => document.getElementById(id);
+let gameStarted=false, netMode='solo', roomSocket=null, roomCode='', localPlayerId='', roomMaxPlayers=0, selectedPlayerCount=2, lastNetworkSend=0;
+const remotePlayers=new Map();
+let workerBase='';
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070809);
 scene.fog = new THREE.FogExp2(0x070809, 0.038);
@@ -137,8 +140,9 @@ let lastTime=performance.now();
 let audioCtx=null;
 let audioStarted=false;
 
-function placeKey(){
-  keyPosition=keySpots[Math.floor(Math.random()*keySpots.length)];
+function placeKey(forcedIndex=null){
+  const index=Number.isInteger(forcedIndex)&&forcedIndex>=0&&forcedIndex<keySpots.length?forcedIndex:Math.floor(Math.random()*keySpots.length);
+  keyPosition=keySpots[index];
   keyGroup.position.set(keyPosition[0],.75,keyPosition[1]);
   keyGroup.visible=false;
   hasKey=false;
@@ -207,9 +211,11 @@ function interact(){
     $('status').textContent='ابحث عن المخرج';
     $('keyPrompt').classList.add('hidden');
     showMessage('حصلت على المفتاح. الباب عند المدخل!');
+    if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'pickup'}));
     creak();
   }else if(hasKey&&doorDist<2.7){
     won=true;$('winScreen').classList.remove('hidden');document.exitPointerLock?.();
+    if(roomSocket?.readyState===WebSocket.OPEN)roomSocket.send(JSON.stringify({type:'escaped'}));
     creak();
   }
 }
@@ -218,12 +224,111 @@ function toggleFlash(){
   showMessage(flashlightOn?'تم تشغيل الكشاف':'تم إطفاء الكشاف');
 }
 
-$('startButton').addEventListener('click',()=>{
-  $('startScreen').classList.add('hidden');startAudio();
+function playerName(){return ($('playerName').value||'لاعب').trim().slice(0,18)||'لاعب';}
+function showLobbyError(message){$('lobbyError').textContent=message;$('lobbyError').classList.remove('hidden');}
+function clearLobbyError(){$('lobbyError').classList.add('hidden');$('lobbyError').textContent='';}
+function enterSolo(){
+  netMode='solo';gameStarted=true;hasKey=false;won=false;
+  $('startScreen').classList.add('hidden');$('onlineScreen').classList.add('hidden');
+  camera.position.set(0,1.65,8.1);player.yaw=0;player.pitch=0;placeKey();startAudio();
   if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
-});
+}
+$('soloButton').addEventListener('click',enterSolo);
+$('onlineButton').addEventListener('click',()=>{$('startScreen').classList.add('hidden');$('onlineScreen').classList.remove('hidden');});
+$('backButton').addEventListener('click',()=>{$('onlineScreen').classList.add('hidden');$('startScreen').classList.remove('hidden');clearLobbyError();});
+document.querySelectorAll('.countButton').forEach(button=>button.addEventListener('click',()=>{
+  selectedPlayerCount=Number(button.dataset.count);
+  document.querySelectorAll('.countButton').forEach(b=>b.classList.toggle('active',b===button));
+}));
+function serverBase(){
+  const value=$('workerUrlInput').value.trim().replace(/\/$/,'');
+  if(value){try{localStorage.setItem('flashlightWorkerUrl',value);}catch{}return value;}
+  try{return localStorage.getItem('flashlightWorkerUrl')||'';}catch{return '';}
+}
+try{$('workerUrlInput').value=localStorage.getItem('flashlightWorkerUrl')||'';}catch{}
+async function createOnlineRoom(){
+  clearLobbyError();workerBase=serverBase();
+  if(!workerBase){showLobbyError('أدخل رابط Worker بعد نشر خادم اللعب على Cloudflare.');return;}
+  $('createRoomButton').disabled=true;
+  try{
+    const response=await fetch(workerBase+'/api/room/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({maxPlayers:selectedPlayerCount})});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'تعذر إنشاء الغرفة');
+    connectToRoom(data.code);
+  }catch(error){showLobbyError(error.message||'تعذر الاتصال بالخادم. تأكد من الرابط.');}
+  finally{$('createRoomButton').disabled=false;}
+}
+function joinOnlineRoom(){
+  clearLobbyError();workerBase=serverBase();
+  if(!workerBase){showLobbyError('أدخل رابط Worker بعد نشر خادم اللعب على Cloudflare.');return;}
+  const code=$('roomCodeInput').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code)){showLobbyError('رمز الغرفة يتكون من 6 أحرف أو أرقام.');return;}
+  connectToRoom(code);
+}
+$('createRoomButton').addEventListener('click',createOnlineRoom);
+$('joinRoomButton').addEventListener('click',joinOnlineRoom);
+$('roomCodeInput').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6));
+function connectToRoom(code){
+  roomCode=code;netMode='online';roomMaxPlayers=selectedPlayerCount;
+  const wsBase=workerBase.replace(/^http/,'ws');
+  const ws=new WebSocket(wsBase+'/api/room/'+code+'/ws?name='+encodeURIComponent(playerName()));
+  roomSocket=ws;
+  ws.addEventListener('open',()=>{ $('onlineScreen').classList.add('hidden');$('waitingScreen').classList.remove('hidden');$('roomCodeDisplay').textContent=code;$('waitingCount').textContent='جارٍ الاتصال...'; });
+  ws.addEventListener('message',event=>{
+    let data;try{data=JSON.parse(event.data);}catch{return;}
+    if(data.type==='welcome'){
+      localPlayerId=data.id;roomMaxPlayers=data.maxPlayers;placeKey(data.keyIndex);
+      $('roomCodeDisplay').textContent=roomCode;
+    }else if(data.type==='room'){
+      roomMaxPlayers=data.maxPlayers;
+      $('waitingCount').textContent=data.players.length+' / '+data.maxPlayers+' لاعبين';
+      $('waitingPlayers').innerHTML=data.players.map(p=>'<div class="waitingPlayer">'+escapeHtml(p.name)+(p.id===localPlayerId?' (أنت)':'')+'</div>').join('');
+      updateRemotePlayers(data.players);
+      const own=data.players.find(p=>p.id===localPlayerId);
+      if(own){const index=data.players.findIndex(p=>p.id===localPlayerId);const spawns=[[-1.2,8],[1.2,8],[-1.2,6.8],[1.2,6.8]];if(!gameStarted&&index>=0){camera.position.set(spawns[index][0],1.65,spawns[index][1]);}}
+    }else if(data.type==='move'){
+      updateRemotePlayer(data.player);
+    }else if(data.type==='left'){
+      removeRemotePlayer(data.playerId);
+    }else if(data.type==='pickup'){
+      hasKey=true;keyGroup.visible=false;$('objective').textContent='المفتاح مع أحد اللاعبين — اهربوا!';
+      $('status').textContent='توجهوا إلى المخرج';$('keyPrompt').classList.add('hidden');
+    }else if(data.type==='escaped'){
+      won=true;gameStarted=false;$('winScreen').classList.remove('hidden');document.exitPointerLock?.();
+      showMessage('أحد اللاعبين هرب من المنزل!');
+    }else if(data.type==='start'){
+      gameStarted=true;$('waitingScreen').classList.add('hidden');startAudio();
+      $('objective').textContent='اعثروا على المفتاح ثم اهربوا';
+      if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();
+    }
+  });
+  ws.addEventListener('error',()=>showLobbyError('تعذر الاتصال بالغرفة. تأكد من رابط الخادم ورمز الغرفة.'));
+  ws.addEventListener('close',()=>{if(netMode==='online'&&!won){gameStarted=false;showMessage('انقطع الاتصال بالغرفة');}});
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function updateRemotePlayers(players){const ids=new Set(players.map(p=>p.id));for(const p of players)if(p.id!==localPlayerId)updateRemotePlayer(p);for(const id of remotePlayers.keys())if(!ids.has(id))removeRemotePlayer(id);}
+function updateRemotePlayer(p){
+  if(!p?.id||p.id===localPlayerId)return;
+  let group=remotePlayers.get(p.id);
+  if(!group){
+    group=new THREE.Group();
+    const color=new THREE.Color().setHSL((Array.from(p.id).reduce((a,ch)=>a+ch.charCodeAt(0),0)%360)/360,.42,.48);
+    const body=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.72,4,8),new THREE.MeshStandardMaterial({color,roughness:.85}));
+    body.position.y=.78;body.castShadow=true;group.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshStandardMaterial({color:0x9b8974,roughness:.9}));
+    head.position.y=1.48;head.castShadow=true;group.add(head);
+    world.add(group);remotePlayers.set(p.id,group);
+  }
+  group.position.set(Number(p.x)||0,0,Number(p.z)||0);group.rotation.y=Number(p.yaw)||0;
+}
+function removeRemotePlayer(id){const group=remotePlayers.get(id);if(group){world.remove(group);remotePlayers.delete(id);}}
+$('copyCodeButton').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(roomCode);$('copyCodeButton').textContent='تم النسخ';}catch{$('copyCodeButton').textContent='الرمز: '+roomCode;}});
+$('cancelRoomButton').addEventListener('click',()=>{roomSocket?.close();roomSocket=null;gameStarted=false;netMode='solo';$('waitingScreen').classList.add('hidden');$('startScreen').classList.remove('hidden');for(const id of remotePlayers.keys())removeRemotePlayer(id);});
 $('againButton').addEventListener('click',()=>{
-  $('winScreen').classList.add('hidden');camera.position.set(0,1.65,8.1);player.yaw=0;player.pitch=0;camera.rotation.set(0,0,0);won=false;placeKey();startAudio();
+  roomSocket?.close();roomSocket=null;gameStarted=false;netMode='solo';localPlayerId='';won=false;hasKey=false;
+  for(const id of remotePlayers.keys())removeRemotePlayer(id);
+  $('winScreen').classList.add('hidden');$('startScreen').classList.remove('hidden');
+  camera.position.set(0,1.65,8.1);player.yaw=0;player.pitch=0;camera.rotation.set(0,0,0);placeKey();
 });
 window.addEventListener('keydown',e=>{
   keys[e.code]=true;
@@ -272,7 +377,7 @@ renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.ad
 function animate(now){
   requestAnimationFrame(animate);
   const dt=Math.min((now-lastTime)/1000,.04);lastTime=now;
-  if(!won&&$('startScreen').classList.contains('hidden')){
+  if(gameStarted&&!won){
     camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
     let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-moveTouch.y;
     let side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveTouch.x;
@@ -281,6 +386,9 @@ function animate(now){
     const dx=(-Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side)*speed;
     const dz=(-Math.cos(player.yaw)*forward-Math.sin(player.yaw)*side)*speed;
     if(len>.04)move(dx,dz);
+    if(netMode==='online'&&roomSocket?.readyState===WebSocket.OPEN&&now-lastNetworkSend>90){
+      roomSocket.send(JSON.stringify({type:'move',x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:player.yaw,pitch:player.pitch}));lastNetworkSend=now;
+    }
     const dir=new THREE.Vector3();camera.getWorldDirection(dir);
     beamTarget.position.copy(camera.position).add(dir.multiplyScalar(8));
     const keyDist=Math.hypot(camera.position.x-keyPosition[0],camera.position.z-keyPosition[1]);
