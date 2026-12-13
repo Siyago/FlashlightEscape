@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const $ = (id) => document.getElementById(id);
-let gameStarted=false, netMode='solo', roomSocket=null, roomCode='', localPlayerId='', roomMaxPlayers=0, selectedPlayerCount=2, lastNetworkSend=0;
+let gameStarted=false, netMode='solo', roomSocket=null, roomCode='', localPlayerId='', roomMaxPlayers=0, selectedPlayerCount=2, lastNetworkSend=0, lastNetworkState=null;
 const remotePlayers=new Map();
 let workerBase='';
 const scene = new THREE.Scene();
@@ -273,7 +273,7 @@ $('createRoomButton').addEventListener('click',createOnlineRoom);
 $('joinRoomButton').addEventListener('click',joinOnlineRoom);
 $('roomCodeInput').addEventListener('input',e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6));
 function connectToRoom(code){
-  roomCode=code;netMode='online';roomMaxPlayers=selectedPlayerCount;
+  roomCode=code;netMode='online';roomMaxPlayers=selectedPlayerCount;lastNetworkState=null;
   const wsBase=workerBase.replace(/^http/,'ws');
   const ws=new WebSocket(wsBase+'/api/room/'+code+'/ws?name='+encodeURIComponent(playerName()));
   roomSocket=ws;
@@ -282,6 +282,7 @@ function connectToRoom(code){
     let data;try{data=JSON.parse(event.data);}catch{return;}
     if(data.type==='welcome'){
       localPlayerId=data.id;roomMaxPlayers=data.maxPlayers;placeKey(data.keyIndex);
+      if(data.hasKey){hasKey=true;keyGroup.visible=false;$('objective').textContent='المفتاح مع أحد اللاعبين — اهربوا!';}
       $('roomCodeDisplay').textContent=roomCode;
     }else if(data.type==='room'){
       roomMaxPlayers=data.maxPlayers;
@@ -390,8 +391,11 @@ function animate(now){
     const dx=(-Math.sin(player.yaw)*forward+Math.cos(player.yaw)*side)*speed;
     const dz=(-Math.cos(player.yaw)*forward-Math.sin(player.yaw)*side)*speed;
     if(len>.04)move(dx,dz);
-    if(netMode==='online'&&roomSocket?.readyState===WebSocket.OPEN&&now-lastNetworkSend>90){
-      roomSocket.send(JSON.stringify({type:'move',x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:player.yaw,pitch:player.pitch}));lastNetworkSend=now;
+    if(netMode==='online'&&roomSocket?.readyState===WebSocket.OPEN&&now-lastNetworkSend>200){
+      const state={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw:player.yaw,pitch:player.pitch};
+      const previous=lastNetworkState;
+      const changed=!previous||Math.abs(state.x-previous.x)>.06||Math.abs(state.z-previous.z)>.06||Math.abs(state.yaw-previous.yaw)>.035||Math.abs(state.pitch-previous.pitch)>.035;
+      if(changed){roomSocket.send(JSON.stringify({type:'move',...state}));lastNetworkState=state;lastNetworkSend=now;}
     }
     const dir=new THREE.Vector3();camera.getWorldDirection(dir);
     beamTarget.position.copy(camera.position).add(dir.multiplyScalar(8));
